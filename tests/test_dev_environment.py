@@ -67,7 +67,10 @@ class DevEnvironmentConfigTest(unittest.TestCase):
             "compute-envs/sched-staging.yaml",
         )
 
-    def test_pipeline_configs_match_staging(self) -> None:
+    def test_pipeline_configs_match_staging_without_suffix(self) -> None:
+        # Dev pipelines are the staging ones without the "-staging" suffix on
+        # the Launchpad name: the dev Platform instance already tells them
+        # apart, and tf-seqera-showcase creates them without a suffix.
         path_pairs = {
             "pipelines/dev-hello.yaml": "pipelines/staging-hello.yaml",
             "pipelines/dev-nf-core-pipelines.yaml": "pipelines/staging-nf-core-pipelines.yaml",
@@ -75,7 +78,17 @@ class DevEnvironmentConfigTest(unittest.TestCase):
         for dev_path, staging_path in path_pairs.items():
             with self.subTest(dev_path=dev_path):
                 self.assertTrue((ROOT / dev_path).is_file())
-                self.assertEqual(load_yaml(dev_path), load_yaml(staging_path))
+                expected = load_yaml(staging_path)
+                pipelines = expected["pipelines"]
+                if not isinstance(pipelines, list) or not all(
+                    isinstance(pipeline, dict) for pipeline in pipelines
+                ):
+                    raise TypeError(f"Expected pipelines list in {staging_path}")
+                for pipeline in pipelines:
+                    url = pipeline["url"]
+                    self.assertTrue(url.endswith("-staging"))
+                    pipeline["url"] = url.removesuffix("-staging")
+                self.assertEqual(load_yaml(dev_path), expected)
 
     def test_dev_workflow_matches_staging_with_approved_substitutions(
         self,

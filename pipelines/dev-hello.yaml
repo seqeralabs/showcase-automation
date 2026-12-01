@@ -1,5 +1,5 @@
 pipelines:
   - name: hello
-    url: hello-staging
+    url: hello
     latest: true
     profiles: []
