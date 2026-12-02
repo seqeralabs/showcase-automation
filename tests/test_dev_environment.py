@@ -15,6 +15,13 @@ def load_yaml(relative_path: str) -> dict[str, object]:
     return cast(dict[str, object], value)
 
 
+# Seqera Compute provisions its own work bucket in each Seqera instance, so the
+# dev work directory is the one exception to "dev is staging with the dev workspace".
+DEV_WORKDIR_OVERRIDES = {
+    "seqera-compute": "s3://seqera-compute-fihawtpda",
+}
+
+
 class DevEnvironmentConfigTest(unittest.TestCase):
     def assert_dev_workspace_copy(
         self, dev_path: str, staging_path: str
@@ -26,15 +33,22 @@ class DevEnvironmentConfigTest(unittest.TestCase):
             for compute_environment in compute_environments
         ):
             raise TypeError(f"Expected compute-envs list in {staging_path}")
-        for compute_environment in compute_environments:
-            compute_environment["workspace"] = "86340901303136"
-
-        self.assertTrue((ROOT / dev_path).is_file())
-        self.assertEqual(load_yaml(dev_path), expected)
         expected_text = (ROOT / staging_path).read_text(encoding="utf-8").replace(
             'workspace: "14715071736572"',
             'workspace: "86340901303136"',
         )
+        for compute_environment in compute_environments:
+            compute_environment["workspace"] = "86340901303136"
+            dev_workdir = DEV_WORKDIR_OVERRIDES.get(compute_environment["ref"])
+            if dev_workdir is not None:
+                expected_text = expected_text.replace(
+                    f"workdir: {compute_environment['workdir']}",
+                    f"workdir: {dev_workdir}",
+                )
+                compute_environment["workdir"] = dev_workdir
+
+        self.assertTrue((ROOT / dev_path).is_file())
+        self.assertEqual(load_yaml(dev_path), expected)
         self.assertEqual(
             (ROOT / dev_path).read_text(encoding="utf-8"), expected_text
         )

@@ -1,5 +1,5 @@
 compute-envs:
   - ref: seqera-compute
     name: Seqera-Compute
-    workdir: s3://seqera-compute-hmgspj0gb
+    workdir: s3://seqera-compute-fihawtpda
     workspace: "86340901303136"
