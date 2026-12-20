@@ -269,8 +269,13 @@ class LaunchConfig(pydantic.BaseModel):
             if seqera.dryrun:
                 return default_response
 
-        # If we fail to add the pipeline for a predictable reason we can log and continue
-        except (seqeraplatform.CommandError, seqeraplatform.ResourceExistsError) as err:
+        # If we fail to add the pipeline for a predictable reason we can log and continue.
+        # A missing or invalid compute environment fails only its own launches, not the run.
+        except (
+            seqeraplatform.CommandError,
+            seqeraplatform.ResourceExistsError,
+            seqeraplatform.ResourceNotFoundError,
+        ) as err:
             logging.info(
                 f"Failed to launch pipeline {run_name}. Logging and proceeding..."
             )
