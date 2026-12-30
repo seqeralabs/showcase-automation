@@ -9,11 +9,35 @@ pipelines:
     latest: true
     profiles:
       - test
+    # Debug (fusefs rollout): PANGOLIN fails now and then in usher_inference, whose
+    # log stays in the container's /tmp. Keep a copy of pangolin's /tmp work in the
+    # task work dir, on Fusion tasks only (elsewhere /tmp may be the host's). The
+    # copy loop is detached from the task's stdio and killed afterwards, or the
+    # task never exits.
+    config: |
+      process {
+          withName: '.*:PANGOLIN' {
+              beforeScript = 'if [ -d /fusion ]; then mkdir -p pangolin-tmp; ( while sleep 1; do cp -ru /tmp/tmp* pangolin-tmp/; done ) </dev/null >/dev/null 2>&1 & echo $! > /tmp/pcopy.pid; fi'
+              afterScript = 'if [ -f /tmp/pcopy.pid ]; then kill $(cat /tmp/pcopy.pid); cp -ru /tmp/tmp* pangolin-tmp/; fi 2>/dev/null; true'
+          }
+      }
   - name: viralrecon-nanopore
     url: nf-core-viralrecon-nanopore-staging
     latest: true
     profiles:
       - test
+    # Debug (fusefs rollout): PANGOLIN fails now and then in usher_inference, whose
+    # log stays in the container's /tmp. Keep a copy of pangolin's /tmp work in the
+    # task work dir, on Fusion tasks only (elsewhere /tmp may be the host's). The
+    # copy loop is detached from the task's stdio and killed afterwards, or the
+    # task never exits.
+    config: |
+      process {
+          withName: '.*:PANGOLIN' {
+              beforeScript = 'if [ -d /fusion ]; then mkdir -p pangolin-tmp; ( while sleep 1; do cp -ru /tmp/tmp* pangolin-tmp/; done ) </dev/null >/dev/null 2>&1 & echo $! > /tmp/pcopy.pid; fi'
+              afterScript = 'if [ -f /tmp/pcopy.pid ]; then kill $(cat /tmp/pcopy.pid); cp -ru /tmp/tmp* pangolin-tmp/; fi 2>/dev/null; true'
+          }
+      }
   - name: sarek
     url: nf-core-sarek-staging
     latest: true
